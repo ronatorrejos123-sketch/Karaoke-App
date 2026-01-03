@@ -42,22 +42,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['install']) && empty($
 
     if (empty($errors)) {
         // --- 3. Connect to MySQL and create database ---
-        // Use @ to suppress warnings, we'll handle errors manually
-        @$mysqli = new mysqli($db_host, $db_user, $db_pass);
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-        if ($mysqli->connect_error) {
-            $errors[] = "Database connection failed: " . $mysqli->connect_error;
-        } else {
+        try {
+            $mysqli = new mysqli($db_host, $db_user, $db_pass);
+
             // Create Database
             $create_db_sql = "CREATE DATABASE IF NOT EXISTS `" . $mysqli->real_escape_string($db_name) . "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;";
-            if (!$mysqli->query($create_db_sql)) {
-                $errors[] = "Error creating database: " . $mysqli->error;
-            } else {
-                // Select the new database
-                $mysqli->select_db($db_name);
+            $mysqli->query($create_db_sql);
 
-                // --- 4. Define and create tables ---
-                $sql_schema = "
+            // Select the new database
+            $mysqli->select_db($db_name);
+
+            // --- 4. Define and create tables ---
+            $sql_schema = "
                 CREATE TABLE IF NOT EXISTS `users` (
                     `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                     `username` VARCHAR(50) NOT NULL UNIQUE,
@@ -148,7 +146,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['install']) && empty($
                     if ($stmt) {
                         $stmt->bind_param("sss", $admin_user, $hashed_password, $admin_email);
                         if ($stmt->execute()) {
-                            // This is a multi-step success, final message will be set after config generation
                             $success_message = "Database, tables, and admin user created successfully!";
 
                             // --- 6. Generate config.php ---
@@ -196,7 +193,6 @@ Header set X-XSS-Protection '1; mode=block'
                                     $errors[] = "Could not write to .htaccess. Please check file permissions.";
                                 } else {
                                     $success_message = "Installation complete! Your config.php and .htaccess files have been created. <strong>For security, please delete install.php immediately.</strong>";
-                                    // Hide the form on success
                                     $installation_complete = true;
                                 }
                             }
@@ -211,104 +207,16 @@ Header set X-XSS-Protection '1; mode=block'
                 }
             }
             $mysqli->close();
+
+        } catch (mysqli_sql_exception $e) {
+            $errors[] = "Database operation failed: " . $e->getMessage();
         }
     }
 }
 ?>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VPN Management Panel - Installation</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            line-height: 1.6;
-            background-color: #f4f7f9;
-            color: #333;
-            margin: 0;
-            padding: 20px;
-        }
-        .container {
-            max-width: 600px;
-            margin: 40px auto;
-            padding: 30px;
-            background-color: #fff;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-        .message {
-            padding: 20px;
-            margin-bottom: 20px;
-            border-radius: 5px;
-            border: 1px solid transparent;
-        }
-        .message.error {
-            background-color: #f8d7da;
-            color: #721c24;
-            border-color: #f5c6cb;
-        }
-        .message.success {
-            background-color: #d4edda;
-            color: #155724;
-            border-color: #c3e6cb;
-        }
-        h1 {
-            color: #2c3e50;
-            text-align: center;
-            border-bottom: 2px solid #e0e0e0;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-        }
-        form {
-            display: grid;
-            grid-gap: 20px;
-        }
-        label {
-            font-weight: bold;
-            color: #555;
-        }
-        input[type="text"],
-        input[type="password"] {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            box-sizing: border-box; /* Important */
-            transition: border-color 0.2s;
-        }
-        input[type="text"]:focus,
-        input[type="password"]:focus {
-            border-color: #3498db;
-            outline: none;
-        }
-        button {
-            background-color: #3498db;
-            color: white;
-            padding: 15px 20px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: bold;
-            transition: background-color 0.3s;
-        }
-        button:hover {
-            background-color: #2980b9;
-        }
-        .form-group {
-            display: flex;
-            flex-direction: column;
-        }
-        fieldset {
-            border: 1px solid #ddd;
-            padding: 20px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-        }
-        legend {
-            font-weight: bold;
-            color: #3498db;
-            padding: 0 10px;
-        }
-    </style>
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
     <div class="container">
