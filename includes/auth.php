@@ -34,6 +34,7 @@ function secure_session_start() {
  */
 function login($username, $password) {
     global $mysqli;
+    require_once __DIR__ . '/security.php';
 
     $stmt = $mysqli->prepare("SELECT id, username, password, role FROM users WHERE username = ? LIMIT 1");
     $stmt->bind_param('s', $username);
@@ -50,10 +51,14 @@ function login($username, $password) {
             $_SESSION['user_role'] = $user['role'];
             $_SESSION['login_string'] = hash('sha512', $user['password'] . $_SERVER['HTTP_USER_AGENT']);
 
+            // Log successful login
+            log_action('User logged in successfully: ' . $username, 'info', $user['id']);
+
             return true;
         }
     }
     // Login failed
+    log_action('Failed login attempt for username: ' . $username, 'warning');
     return false;
 }
 
@@ -61,6 +66,13 @@ function login($username, $password) {
  * Logs out the current user.
  */
 function logout() {
+    require_once __DIR__ . '/security.php';
+    
+    // Log logout action
+    if (isset($_SESSION['user_id'])) {
+        log_action('User logged out: ' . $_SESSION['username'], 'info', $_SESSION['user_id']);
+    }
+    
     $_SESSION = array(); // Unset all session values
 
     // Get session parameters
