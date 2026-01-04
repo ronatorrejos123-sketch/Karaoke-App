@@ -1,6 +1,17 @@
 <?php
-// VPN Management Panel
-// Main entry point
+// VPN Management Panel - Main entry point
 
-// Future logic will go here
-echo "<h1>Welcome to the VPN Management Panel</h1>";
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/functions.php';
+
+secure_session_start();
+
+// Redirect logged-in users to their dashboards
+if (is_logged_in()) {
+    $dashboard_url = get_dashboard_url($_SESSION['user_role']);
+    header('Location: ' . $dashboard_url);
+    exit();
+}
+// For guests, show landing page with login link
+header('Location: /login.php');
+exit();

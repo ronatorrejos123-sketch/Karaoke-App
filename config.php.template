@@ -1,0 +1,13 @@
+<?php
+// Database Configuration Template
+// Copy this file to config.php and update with your actual database credentials
+
+define('DB_HOST', 'localhost');      // Your database host (usually 'localhost')
+define('DB_NAME', 'vpn_panel');      // Your database name
+define('DB_USER', 'root');           // Your database username
+define('DB_PASS', '');               // Your database password
+
+// Site Configuration
+define('SITE_URL', 'http://localhost');  // Your site URL without trailing slash
+define('SESSION_LIFETIME', 1800);        // Session lifetime in seconds (1800 = 30 minutes)
+?>
